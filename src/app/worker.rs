@@ -11,7 +11,7 @@ use std::thread;
 use std::time::Duration;
 
 use eframe::egui;
-use log::{error, warn};
+use log::{error, info, warn};
 
 use crate::models::{EditParams, ExifSummary, ExportSettings};
 use crate::raw_engine::auto_tone::auto_exposure;
@@ -20,7 +20,8 @@ use crate::raw_engine::decoder::{
     probe_support, scan_directory,
 };
 use crate::raw_engine::exporter::{self, ExportEvent, ExportJob};
-use crate::raw_engine::processor::{apply, encode_srgb};
+use crate::raw_engine::gpu::GpuProcessor;
+use crate::raw_engine::processor::{apply_srgb_into, encode_srgb};
 
 use super::state::RgbHistogram;
 
@@ -220,8 +221,38 @@ impl Worker {
     }
 }
 
+fn get_gpu(slot: &mut Option<Option<GpuProcessor>>) -> Option<&mut GpuProcessor> {
+    if slot.is_none() {
+        let gpu = GpuProcessor::new();
+        if let Some(gpu) = &gpu {
+            info!("GPU preview enabled on {}", gpu.adapter_name());
+        } else {
+            info!("GPU preview unavailable; using CPU");
+        }
+        *slot = Some(gpu);
+    }
+    slot.as_mut().and_then(|gpu| gpu.as_mut())
+}
+
+/// Renders the edited proxy to sRGB RGB8 (GPU when available, CPU otherwise)
+/// together with its histogram.
+fn render_edited(
+    image: &DecodedImage,
+    params: &EditParams,
+    gpu: &mut Option<Option<GpuProcessor>>,
+) -> (Vec<u8>, RgbHistogram) {
+    let mut rgb = vec![0u8; image.data.len() * 3];
+    let on_gpu = get_gpu(gpu).is_some_and(|g| g.render(params, &mut rgb));
+    if !on_gpu {
+        apply_srgb_into(image, params, &mut rgb);
+    }
+    let histogram = RgbHistogram::from_srgb8(&rgb);
+    (rgb, histogram)
+}
+
 fn run(rx: Receiver<Job>, tx: Sender<Message>, ctx: Option<egui::Context>) {
     let mut proxy: Option<DecodedImage> = None;
+    let mut gpu: Option<Option<GpuProcessor>> = None;
     while let Ok(first) = rx.recv() {
         let mut batch = vec![first];
         while let Ok(job) = rx.try_recv() {
@@ -229,7 +260,7 @@ fn run(rx: Receiver<Job>, tx: Sender<Message>, ctx: Option<egui::Context>) {
         }
 
         for job in coalesce(batch) {
-            if let Some(message) = execute(job, &mut proxy)
+            if let Some(message) = execute(job, &mut proxy, &mut gpu)
                 && tx.send(message).is_err()
             {
                 return;
@@ -265,7 +296,11 @@ fn coalesce(jobs: Vec<Job>) -> Vec<Job> {
     out
 }
 
-fn execute(job: Job, proxy: &mut Option<DecodedImage>) -> Option<Message> {
+fn execute(
+    job: Job,
+    proxy: &mut Option<DecodedImage>,
+    gpu: &mut Option<Option<GpuProcessor>>,
+) -> Option<Message> {
     match job {
         Job::ScanDir { dir, epoch } => Some(match scan_directory(&dir) {
             Ok(paths) => Message::Scanned {
@@ -317,9 +352,10 @@ fn execute(job: Job, proxy: &mut Option<DecodedImage>) -> Option<Message> {
                 let width = image.width;
                 let height = image.height;
                 let before = encode_srgb(&image.data);
-                let edited = apply(&image, &params);
-                let histogram = RgbHistogram::from_linear(&edited);
-                let after = encode_srgb(&edited);
+                if let Some(g) = get_gpu(gpu) {
+                    g.upload(&image);
+                }
+                let (after, histogram) = render_edited(&image, &params, gpu);
                 *proxy = Some(image);
                 Some(Message::ProxyReady {
                     token,
@@ -341,6 +377,9 @@ fn execute(job: Job, proxy: &mut Option<DecodedImage>) -> Option<Message> {
             }
             Err(e) => {
                 *proxy = None;
+                if let Some(Some(g)) = gpu.as_mut() {
+                    g.clear();
+                }
                 Some(Message::ProxyFailed {
                     token,
                     index,
@@ -350,9 +389,7 @@ fn execute(job: Job, proxy: &mut Option<DecodedImage>) -> Option<Message> {
         },
         Job::RenderAfter { token, params } => {
             let image = proxy.as_ref()?;
-            let edited = apply(image, &params);
-            let histogram = RgbHistogram::from_linear(&edited);
-            let rgb = encode_srgb(&edited);
+            let (rgb, histogram) = render_edited(image, &params, gpu);
             Some(Message::RenderReady {
                 token,
                 payload: TexturePayload {

@@ -60,6 +60,12 @@ pub fn probe_support(path: &Path) -> DecodeStatus {
         Err(e) => return DecodeStatus::Error(format!("open: {e}")),
     };
     let mut reader = BufReader::new(file);
+    // rawler first (covers newer cameras); then the legacy rawloader table.
+    if let Ok(source) = rawler::rawsource::RawSource::new(path)
+        && rawler::decode_dummy(&source).is_ok()
+    {
+        return DecodeStatus::Supported;
+    }
     match rawloader::decode_dummy(&mut reader) {
         Ok(_) => DecodeStatus::Supported,
         Err(e) => classify_rawloader_error(&e.to_string()),
@@ -122,6 +128,102 @@ pub fn decode_linear(path: &Path) -> Result<DecodedImage> {
 /// the Milestone 4 exporter should evaluate a proper demosaic on the raw CFA
 /// data for maximum export quality.
 pub fn decode_linear_scaled(path: &Path, max_dim: usize) -> Result<DecodedImage> {
+    // Preferred path: rawler (newer camera database, PPG demosaic, camera
+    // colour matrix → linear sRGB). Falls back to imagepipe when rawler cannot
+    // handle the file.
+    match decode_linear_rawler(path, max_dim) {
+        Ok(image) => return Ok(image),
+        Err(e) => log::debug!("rawler failed for '{}': {e}; using imagepipe", path.display()),
+    }
+    decode_linear_imagepipe(path, max_dim)
+}
+
+/// Decodes with rawler into linear sRGB (D65). Values are not clipped above 1.0.
+pub fn decode_linear_rawler(path: &Path, max_dim: usize) -> Result<DecodedImage> {
+    use rawler::imgop::develop::{ProcessingStep, RawDevelop};
+
+    let path = path.to_path_buf();
+    let result = std::panic::catch_unwind(move || -> Result<DecodedImage> {
+        let raw = rawler::decode_file(&path)
+            .map_err(|e| anyhow!("rawler decode '{}': {e}", path.display()))?;
+        let develop = RawDevelop::new_with(&[
+            ProcessingStep::Rescale,
+            ProcessingStep::Demosaic,
+            ProcessingStep::FujiRotate,
+            ProcessingStep::CropActiveArea,
+            ProcessingStep::WhiteBalance,
+            ProcessingStep::Calibrate,
+            ProcessingStep::CropDefault,
+        ]);
+        let rgb = match develop
+            .develop_intermediate(&raw)
+            .map_err(|e| anyhow!("rawler develop '{}': {e}", path.display()))?
+        {
+            rawler::imgop::develop::Intermediate::ThreeColor(rgb) => rgb,
+            _ => return Err(anyhow!("rawler produced a non-RGB image")),
+        };
+        let (width, height) = (rgb.width, rgb.height);
+        if width == 0 || height == 0 || rgb.data.len() != width * height {
+            return Err(anyhow!("rawler returned an invalid buffer"));
+        }
+        let data: Vec<[f32; 3]> = rgb
+            .data
+            .into_par_iter()
+            .map(|p| [p[0].max(0.0), p[1].max(0.0), p[2].max(0.0)])
+            .collect();
+        Ok(box_downscale(
+            DecodedImage {
+                width,
+                height,
+                data,
+            },
+            max_dim,
+        ))
+    });
+    match result {
+        Ok(r) => r,
+        Err(_) => Err(anyhow!("rawler panicked")),
+    }
+}
+
+/// Integer-factor box downscale so the longer side is `<= max_dim` (0 = keep).
+/// Averaging happens in linear light.
+pub fn box_downscale(image: DecodedImage, max_dim: usize) -> DecodedImage {
+    let longest = image.width.max(image.height);
+    if max_dim == 0 || longest <= max_dim {
+        return image;
+    }
+    let f = longest.div_ceil(max_dim);
+    let (nw, nh) = (image.width / f, image.height / f);
+    if nw == 0 || nh == 0 {
+        return image;
+    }
+    let src = &image.data;
+    let w = image.width;
+    let mut data = vec![[0.0f32; 3]; nw * nh];
+    data.par_chunks_mut(nw).enumerate().for_each(|(y, row)| {
+        for (x, out) in row.iter_mut().enumerate() {
+            let mut acc = [0.0f32; 3];
+            for dy in 0..f {
+                let base = (y * f + dy) * w + x * f;
+                for p in &src[base..base + f] {
+                    acc[0] += p[0];
+                    acc[1] += p[1];
+                    acc[2] += p[2];
+                }
+            }
+            let n = (f * f) as f32;
+            *out = [acc[0] / n, acc[1] / n, acc[2] / n];
+        }
+    });
+    DecodedImage {
+        width: nw,
+        height: nh,
+        data,
+    }
+}
+
+fn decode_linear_imagepipe(path: &Path, max_dim: usize) -> Result<DecodedImage> {
     let mut pipeline = new_pipeline(path, max_dim)?;
     pipeline.ops.basecurve.points = vec![];
     pipeline.ops.basecurve.exposure = 0.0;
@@ -159,9 +261,9 @@ pub fn decode_linear_scaled(path: &Path, max_dim: usize) -> Result<DecodedImage>
             .par_chunks_exact(colors)
             .map(|p| {
                 [
-                    p[0].clamp(0.0, 1.0),
-                    p[1].clamp(0.0, 1.0),
-                    p[2].clamp(0.0, 1.0),
+                    p[0].max(0.0),
+                    p[1].max(0.0),
+                    p[2].max(0.0),
                 ]
             })
             .collect()
@@ -171,9 +273,9 @@ pub fn decode_linear_scaled(path: &Path, max_dim: usize) -> Result<DecodedImage>
             .chunks_exact(colors)
             .map(|p| {
                 [
-                    p[0].clamp(0.0, 1.0),
-                    p[1].clamp(0.0, 1.0),
-                    p[2].clamp(0.0, 1.0),
+                    p[0].max(0.0),
+                    p[1].max(0.0),
+                    p[2].max(0.0),
                 ]
             })
             .collect()
@@ -185,6 +287,48 @@ pub fn decode_linear_scaled(path: &Path, max_dim: usize) -> Result<DecodedImage>
     })
 }
 
+/// Estimates the as-shot correlated colour temperature (K) from the camera's
+/// white-balance multipliers and colour matrix (McCamy approximation).
+/// Results are cached per path.
+pub fn as_shot_kelvin(path: &Path) -> Option<f32> {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, Option<f32>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(hit) = cache.lock().ok()?.get(path) {
+        return *hit;
+    }
+    let value = std::panic::catch_unwind(|| compute_as_shot_kelvin(path))
+        .ok()
+        .flatten();
+    if let Ok(mut map) = cache.lock() {
+        map.insert(path.to_path_buf(), value);
+    }
+    value
+}
+
+fn compute_as_shot_kelvin(path: &Path) -> Option<f32> {
+    let source = rawler::rawsource::RawSource::new(path).ok()?;
+    let raw = rawler::decode_dummy(&source).ok()?;
+    let wb = raw.wb_coeffs;
+    if !wb[..3].iter().all(|v| v.is_finite() && *v > 0.0) {
+        return None;
+    }
+    let m = raw.cam_to_xyz();
+    let neutral = [1.0 / wb[0], 1.0 / wb[1], 1.0 / wb[2]];
+    let xyz: Vec<f32> = m
+        .iter()
+        .map(|row| row[0] * neutral[0] + row[1] * neutral[1] + row[2] * neutral[2])
+        .collect();
+    let sum = xyz[0] + xyz[1] + xyz[2];
+    if !sum.is_finite() || sum <= 0.0 {
+        return None;
+    }
+    let (x, y) = (xyz[0] / sum, xyz[1] / sum);
+    let n = (x - 0.3320) / (0.1858 - y);
+    let cct = 449.0 * n.powi(3) + 3525.0 * n * n + 6823.3 * n + 5520.33;
+    cct.is_finite().then_some(cct.clamp(2000.0, 12000.0))
+}
 /// Decodes a small sRGB 8-bit preview (embedded preview via the pipeline at a
 /// reduced demosaic size). Returns `(width, height, rgb8 data)`.
 pub fn decode_thumbnail_srgb(path: &Path, max_dim: u32) -> Result<(u32, u32, Vec<u8>)> {

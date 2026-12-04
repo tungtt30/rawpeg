@@ -81,6 +81,8 @@ impl RawpegApp {
         let mut help = false;
         let mut copy_settings = false;
         let mut paste_settings = false;
+        let mut undo = false;
+        let mut redo = false;
 
         ctx.input(|input| {
             let command = input.modifiers.command;
@@ -93,6 +95,9 @@ impl RawpegApp {
             clear_selection = command && shift && input.key_pressed(Key::A);
             copy_settings = command && input.key_pressed(Key::C);
             paste_settings = command && input.key_pressed(Key::V);
+            undo = command && !shift && input.key_pressed(Key::Z);
+            redo = (command && shift && input.key_pressed(Key::Z))
+                || (command && input.key_pressed(Key::Y));
             toggle_mode = !command && input.key_pressed(Key::L);
             open_selected = !command && input.key_pressed(Key::Enter);
             toggle_selected = !command && input.key_pressed(Key::Space);
@@ -172,9 +177,20 @@ impl RawpegApp {
         if help {
             self.state.show_help = true;
         }
+        if (undo || redo) && self.state.view_mode == ViewMode::Develop {
+            let request = if undo {
+                self.state.undo()
+            } else {
+                self.state.redo()
+            };
+            if let Some((token, params)) = request {
+                self.worker
+                    .send(crate::app::worker::Job::RenderAfter { token, params });
+            }
+        }
         if copy_settings {
             self.state.copy_current();
-            self.state.toast("Copied settings", ToastKind::Info);
+            self.state.toast(crate::i18n::tr("Copied settings"), ToastKind::Info);
         }
         if paste_settings && let Some(params) = self.state.clipboard.clone() {
             let count = self.state.paste_to_selected(&params);
@@ -213,6 +229,7 @@ impl eframe::App for RawpegApp {
 }
 
 fn configure_theme(ctx: &egui::Context) {
+    configure_fonts(ctx);
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = egui::Color32::from_rgb(0x18, 0x18, 0x1b);
     visuals.window_fill = egui::Color32::from_rgb(0x18, 0x18, 0x1b);
@@ -244,4 +261,43 @@ fn configure_theme(ctx: &egui::Context) {
             .text_styles
             .insert(egui::TextStyle::Heading, egui::FontId::proportional(18.0));
     });
+}
+
+/// Registers a system UI font with full Vietnamese Latin-Extended coverage as
+/// the primary proportional font (falling back to egui's bundled fonts).
+fn configure_fonts(ctx: &egui::Context) {
+    let candidates: &[&str] = if cfg!(target_os = "windows") {
+        &[
+            r"C:\Windows\Fonts\segoeui.ttf",
+            r"C:\Windows\Fonts\arial.ttf",
+            r"C:\Windows\Fonts\tahoma.ttf",
+        ]
+    } else if cfg!(target_os = "macos") {
+        &[
+            "/System/Library/Fonts/SFNS.ttf",
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+        ]
+    } else {
+        &[
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        ]
+    };
+
+    for path in candidates {
+        if let Ok(bytes) = std::fs::read(path) {
+            let mut fonts = egui::FontDefinitions::default();
+            fonts.font_data.insert(
+                "system_ui".to_owned(),
+                std::sync::Arc::new(egui::FontData::from_owned(bytes)),
+            );
+            fonts
+                .families
+                .entry(egui::FontFamily::Proportional)
+                .or_default()
+                .insert(0, "system_ui".to_owned());
+            ctx.set_fonts(fonts);
+            break;
+        }
+    }
 }

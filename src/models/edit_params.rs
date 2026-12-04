@@ -8,6 +8,14 @@ pub struct EditParams {
     pub highlights: i32,
     /// Shadow lift, range -100..100
     pub shadows: i32,
+    /// Upper highlight point, range -100..100
+    pub whites: i32,
+    /// Deep shadow / black point, range -100..100
+    pub blacks: i32,
+    /// Smart saturation (boosts muted colors more), range -100..100
+    pub vibrance: i32,
+    /// Global saturation, range -100..100 (-100 = B&W)
+    pub saturation: i32,
     /// White balance temperature in Kelvin, 2000..10000
     pub temperature: u16,
     /// White balance tint, range -100..100
@@ -23,6 +31,10 @@ impl Default for EditParams {
             contrast: 0,
             highlights: 0,
             shadows: 0,
+            whites: 0,
+            blacks: 0,
+            vibrance: 0,
+            saturation: 0,
             temperature: 6500,
             tint: 0,
             is_auto_applied: false,
@@ -48,6 +60,10 @@ mod tests {
         assert!((-50..=50).contains(&params.contrast));
         assert!((-100..=100).contains(&params.highlights));
         assert!((-100..=100).contains(&params.shadows));
+        assert!((-100..=100).contains(&params.whites));
+        assert!((-100..=100).contains(&params.blacks));
+        assert!((-100..=100).contains(&params.vibrance));
+        assert!((-100..=100).contains(&params.saturation));
         assert!((2000..=10000).contains(&params.temperature));
         assert!((-100..=100).contains(&params.tint));
         assert!(!params.is_auto_applied);

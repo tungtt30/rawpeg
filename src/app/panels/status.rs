@@ -70,7 +70,7 @@ pub fn bar(ui: &mut egui::Ui, state: &mut AppState) {
                         if ui.small_button("Open folder").clicked() {
                             request_open = true;
                         }
-                        if ui.small_button("Dismiss").clicked() {
+                        if ui.small_button(crate::i18n::tr("Dismiss")).clicked() {
                             dismiss_export = true;
                         }
                     } else {
@@ -84,14 +84,14 @@ pub fn bar(ui: &mut egui::Ui, state: &mut AppState) {
                             .small()
                             .color(DANGER),
                         );
-                        if ui.small_button("Dismiss").clicked() {
+                        if ui.small_button(crate::i18n::tr("Dismiss")).clicked() {
                             dismiss_export = true;
                         }
                     }
                 } else {
                     if session.cancelling {
-                        ui.label(RichText::new("Cancelling…").small().color(MUTED));
-                    } else if ui.small_button("Cancel").clicked() {
+                        ui.label(RichText::new(crate::i18n::tr("Cancelling…")).small().color(MUTED));
+                    } else if ui.small_button(crate::i18n::tr("Cancel")).clicked() {
                         cancel_export = true;
                     }
                     let file = session

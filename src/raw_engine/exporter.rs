@@ -390,6 +390,9 @@ fn write_image(
             } else {
                 SamplingFactor::F_2_2
             });
+            if let Err(error) = encoder.add_icc_profile(&super::color::srgb_icc_profile()) {
+                log::warn!("skipping ICC profile for '{}': {error}", path.display());
+            }
             if let Some(exif) = exif
                 && let Err(error) = encoder.add_exif_metadata(exif)
             {
@@ -405,6 +408,7 @@ fn write_image(
                 image::codecs::png::CompressionType::Fast,
                 image::codecs::png::FilterType::Adaptive,
             );
+            let _ = encoder.set_icc_profile(super::color::srgb_icc_profile());
             if let Some(exif) = exif
                 && let Err(error) = encoder.set_exif_metadata(exif.to_vec())
             {

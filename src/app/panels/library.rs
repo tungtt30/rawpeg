@@ -20,20 +20,20 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             ui.add_space(6.0);
             let stats = state.selection_stats();
             ui.horizontal(|ui| {
-                ui.heading("Library");
+                ui.heading(crate::i18n::tr("Library"));
                 ui.label(RichText::new(format!("({})", stats.total)).color(MUTED));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.menu_button("…", |ui| {
-                        if ui.button("Select all supported").clicked() {
+                        if ui.button(crate::i18n::tr("Select all supported")).clicked() {
                             state.select_supported();
                             ui.close();
                         }
-                        if ui.button("Deselect unsupported").clicked() {
+                        if ui.button(crate::i18n::tr("Deselect unsupported")).clicked() {
                             state.deselect_unsupported();
                             ui.close();
                         }
                         ui.separator();
-                        if ui.button("Clear library…").clicked() {
+                        if ui.button(crate::i18n::tr("Clear library…")).clicked() {
                             state.pending_confirm =
                                 Some(crate::app::state::ConfirmAction::ClearLibrary);
                             ui.close();
@@ -66,11 +66,11 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                 let mut all = stats.all_selected();
                 let indeterminate = stats.selected > 0 && !all;
                 let response = ui
-                    .add(egui::Checkbox::new(&mut all, "Select all").indeterminate(indeterminate));
+                    .add(egui::Checkbox::new(&mut all, crate::i18n::tr("Select all")).indeterminate(indeterminate));
                 if response.changed() {
                     state.set_all_selected(all);
                 }
-                if ui.button("Clear").clicked() {
+                if ui.button(crate::i18n::tr("Clear")).clicked() {
                     state.set_all_selected(false);
                 }
             });
@@ -80,8 +80,8 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             if visible.is_empty() {
                 ui.add_space(24.0);
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new("No photos match this filter.").color(MUTED));
-                    if ui.button("Show all").clicked() {
+                    ui.label(RichText::new(crate::i18n::tr("No photos match this filter.")).color(MUTED));
+                    if ui.button(crate::i18n::tr("Show all")).clicked() {
                         state.filter = LibraryFilter::All;
                     }
                 });
@@ -152,7 +152,7 @@ fn row_widget(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker, index: u
                     EditStatus::Original => badge(ui, "original", MUTED),
                 },
                 None => {
-                    ui.label(RichText::new("checking…").small().color(MUTED));
+                    ui.label(RichText::new(crate::i18n::tr("checking…")).small().color(MUTED));
                 }
             }
         });

@@ -29,9 +29,7 @@ pub fn auto_exposure(image: &DecodedImage) -> EditParams {
 
     let mut hist = [0u64; HIST_BINS];
     for pixel in &image.data {
-        let y = luminance(*pixel).clamp(0.0, 1.0);
-        let bin = ((y * (HIST_BINS - 1) as f32).floor() as usize).min(HIST_BINS - 1);
-        hist[bin] += 1;
+        hist[log_bin(luminance(*pixel))] += 1;
     }
     let total = image.data.len() as u64;
 
@@ -51,19 +49,35 @@ pub fn auto_exposure(image: &DecodedImage) -> EditParams {
     params
 }
 
-/// Value (in `0.0..=1.0`) of the histogram bin at the given fraction.
+/// Lowest / highest log2 luminance covered by the histogram (not clipped at 1.0,
+/// so over-range highlights are measured correctly).
+const LOG_MIN: f32 = -12.0;
+const LOG_MAX: f32 = 4.0;
+
+fn log_bin(y: f32) -> usize {
+    let l = y.max(1e-9).log2().clamp(LOG_MIN, LOG_MAX);
+    let t = (l - LOG_MIN) / (LOG_MAX - LOG_MIN);
+    ((t * HIST_BINS as f32) as usize).min(HIST_BINS - 1)
+}
+
+/// Linear luminance at the centre of histogram bin `bin`.
+fn bin_value(bin: usize) -> f32 {
+    let t = (bin as f32 + 0.5) / HIST_BINS as f32;
+    2f32.powf(LOG_MIN + t * (LOG_MAX - LOG_MIN))
+}
+
+/// Linear luminance at the given cumulative fraction of the histogram.
 fn percentile(hist: &[u64; HIST_BINS], total: u64, fraction: f32) -> f32 {
     let target = (total as f64 * fraction as f64) as u64;
     let mut seen = 0u64;
     for (bin, count) in hist.iter().enumerate() {
         seen += count;
         if seen > target {
-            return bin as f32 / (HIST_BINS - 1) as f32;
+            return bin_value(bin);
         }
     }
-    1.0
+    bin_value(HIST_BINS - 1)
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

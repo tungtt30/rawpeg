@@ -18,16 +18,16 @@ pub fn empty(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         );
         ui.add_space(10.0);
         ui.label(
-            RichText::new("Open a folder of RAW files and export the whole batch in a few clicks.")
+            RichText::new(crate::i18n::tr("Open a folder of RAW files and export the whole batch in a few clicks."))
                 .size(15.0)
                 .color(MUTED),
         );
         ui.add_space(26.0);
         ui.horizontal(|ui| {
-            if primary_button(ui, "Open Folder").clicked() {
+            if primary_button(ui, crate::i18n::tr("Open Folder")).clicked() {
                 super::open_folder(state, worker);
             }
-            if ui.button("Add Files…").clicked() {
+            if ui.button(crate::i18n::tr("Add Files…")).clicked() {
                 super::add_files(state, worker);
             }
         });
@@ -40,7 +40,7 @@ pub fn empty(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             .color(MUTED),
         );
         ui.label(
-            RichText::new("Tip: drag a folder or RAW files anywhere in this window.")
+            RichText::new(crate::i18n::tr("Tip: drag a folder or RAW files anywhere in this window."))
                 .small()
                 .color(MUTED),
         );
@@ -80,18 +80,18 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                     .min_size(egui::vec2(104.0, 26.0));
             if ui
                 .add_enabled(export_active || export_count > 0, export_button)
-                .on_hover_text("Export with the current settings")
+                .on_hover_text(crate::i18n::tr("Export with the current settings"))
                 .clicked()
             {
                 state.begin_export(worker);
             }
-            if stats.selected > 0 && ui.button("Reset").clicked() {
+            if stats.selected > 0 && ui.button(crate::i18n::tr("Reset")).clicked() {
                 state.pending_confirm = Some(crate::app::state::ConfirmAction::ResetSelected);
             }
             if stats.selected > 0
                 && ui
                     .button(format!("Sync current to {}", stats.selected))
-                    .on_hover_text("Apply the current photo's settings to all selected photos")
+                    .on_hover_text(crate::i18n::tr("Apply the current photo's settings to all selected photos"))
                     .clicked()
             {
                 let changed = state.sync_to_selected();
@@ -103,14 +103,14 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                 }
             }
             if stats.selected == 0 {
-                ui.label(RichText::new("Tick photos to export").small().color(MUTED));
+                ui.label(RichText::new(crate::i18n::tr("Tick photos to export")).small().color(MUTED));
             }
         });
     });
     if stats.unsupported > 0 {
         ui.horizontal_wrapped(|ui| {
             if ui
-                .small_button("Select supported")
+                .small_button(crate::i18n::tr("Select supported"))
                 .on_hover_text(
                     "Selects supported and still-checking RAW files; unchecks unsupported or \
                      failed files. Applies to the whole library.",
@@ -122,7 +122,7 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             if ui
                 .add_enabled(
                     stats.selected_unsupported > 0,
-                    egui::Button::new("Deselect unsupported").small(),
+                    egui::Button::new(crate::i18n::tr("Deselect unsupported")).small(),
                 )
                 .on_hover_text(
                     "Keeps the current selection; unchecks unsupported/failed files. Applies to \
@@ -150,8 +150,8 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
     if visible.is_empty() {
         ui.add_space(30.0);
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("No photos match this filter.").color(MUTED));
-            if ui.button("Show all").clicked() {
+            ui.label(RichText::new(crate::i18n::tr("No photos match this filter.")).color(MUTED));
+            if ui.button(crate::i18n::tr("Show all")).clicked() {
                 state.filter = crate::app::state::LibraryFilter::All;
             }
         });
@@ -303,7 +303,7 @@ fn tile(
                 }
             });
             response.context_menu(|ui| {
-                if ui.button("Open in Develop").clicked() {
+                if ui.button(crate::i18n::tr("Open in Develop")).clicked() {
                     super::open_develop(state, worker, index);
                     ui.close();
                 }
@@ -312,7 +312,7 @@ fn tile(
                     state.set_selected(index, !selected);
                     ui.close();
                 }
-                if ui.button("Show in Finder").clicked() {
+                if ui.button(super::widgets::reveal_label()).clicked() {
                     super::reveal_path(&path);
                     ui.close();
                 }
@@ -334,7 +334,7 @@ fn tile(
                         EditStatus::Original => badge(ui, "original", MUTED),
                     },
                     None => {
-                        ui.label(RichText::new("checking…").small().color(MUTED));
+                        ui.label(RichText::new(crate::i18n::tr("checking…")).small().color(MUTED));
                     }
                 }
             });

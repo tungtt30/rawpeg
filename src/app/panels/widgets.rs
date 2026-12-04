@@ -160,3 +160,15 @@ pub fn thumb_placeholder(painter: &egui::Painter, rect: egui::Rect, text: &str, 
         );
     }
 }
+
+/// Platform-appropriate label for the reveal-in-file-manager action.
+pub fn reveal_label() -> &'static str {
+    let key = if cfg!(target_os = "macos") {
+        "Show in Finder"
+    } else if cfg!(target_os = "windows") {
+        "Show in Explorer"
+    } else {
+        "Show in file manager"
+    };
+    crate::i18n::tr(key)
+}

@@ -18,9 +18,12 @@ imagepipe = "0.5.1"
 jpeg-encoder = "0.7.1"
 kamadak-exif = "0.6"
 log = "0.4"
+pollster = "1"
+rawler = "0.8"
 rawloader = "0.37.2"
 rayon = "1"
 rfd = "0.18"
+wgpu = "30"
 
 [profile.release]
 lto = "thin"

@@ -47,6 +47,17 @@ impl RgbHistogram {
         hist
     }
 
+    /// Builds a histogram from interleaved sRGB RGB8 bytes (the displayed image).
+    pub fn from_srgb8(rgb: &[u8]) -> Self {
+        let mut hist = Self::default();
+        for px in rgb.chunks_exact(3) {
+            hist.r[px[0] as usize] += 1;
+            hist.g[px[1] as usize] += 1;
+            hist.b[px[2] as usize] += 1;
+        }
+        hist
+    }
+
     /// Largest count across the three channels, at least 1 (safe divisor).
     pub fn max(&self) -> u32 {
         let top = |bins: &[u32; HIST_BINS]| bins.iter().copied().max().unwrap_or(0);
@@ -303,11 +314,29 @@ pub struct AppState {
     pub show_help: bool,
     pub pending_confirm: Option<ConfirmAction>,
     pub show_before: bool,
+    /// When true in Develop view, splits the viewport vertically (left=Before, right=After).
+    pub split_view: bool,
+    /// Normalized divider position `0.05..=0.95` for split view (`0.0` defaults to `0.5`).
+    pub split_pos: f32,
     pub export_settings: ExportSettings,
     pub export: Option<ExportSession>,
     pub export_token: u64,
     pub toast: Option<Toast>,
+    /// Per-entry undo/redo stacks (keyed by library index).
+    pub history: std::collections::HashMap<usize, EditHistory>,
+    /// Entry and time of the last slider edit, used to coalesce drags into one undo step.
+    pub last_edit: Option<(usize, std::time::Instant)>,
 }
+
+/// Undo/redo stacks for one library entry.
+#[derive(Default, Clone)]
+pub struct EditHistory {
+    pub undo: Vec<EditParams>,
+    pub redo: Vec<EditParams>,
+}
+
+const HISTORY_LIMIT: usize = 100;
+const COALESCE_WINDOW: std::time::Duration = std::time::Duration::from_millis(600);
 
 /// Computes the edit badge for a parameter set.
 pub fn edit_status(params: &EditParams) -> EditStatus {
@@ -427,6 +456,13 @@ impl AppState {
     pub fn paste_to_selected(&mut self, params: &EditParams) -> usize {
         let status = edit_status(params);
         let mut changed = 0;
+        let targets: Vec<usize> = (0..self.entries.len())
+            .filter(|&i| self.entries[i].item.selected)
+            .collect();
+        for index in targets {
+            self.record_history(index);
+        }
+        self.last_edit = None;
         for entry in &mut self.entries {
             if entry.item.selected {
                 entry.item.params = params.clone();
@@ -452,7 +488,11 @@ impl AppState {
     /// Resets the current entry to neutral parameters.
     pub fn reset_current(&mut self) -> Option<(u64, EditParams)> {
         let token = self.proxy_token;
-        let entry = self.entries.get_mut(self.current?)?;
+        let index = self.current?;
+        self.entries.get(index)?;
+        self.record_history(index);
+        self.last_edit = None;
+        let entry = &mut self.entries[index];
         entry.item.params = EditParams::default();
         entry.item.status = EditStatus::Original;
         Some((token, EditParams::default()))
@@ -461,6 +501,13 @@ impl AppState {
     /// Resets every selected entry to neutral parameters.
     pub fn reset_selected(&mut self) -> usize {
         let mut changed = 0;
+        let targets: Vec<usize> = (0..self.entries.len())
+            .filter(|&i| self.entries[i].item.selected)
+            .collect();
+        for index in targets {
+            self.record_history(index);
+        }
+        self.last_edit = None;
         for entry in &mut self.entries {
             if entry.item.selected {
                 entry.item.params = EditParams::default();
@@ -471,14 +518,81 @@ impl AppState {
         changed
     }
 
+    /// Pushes the entry's current params onto its undo stack (clears redo).
+    fn record_history(&mut self, index: usize) {
+        let Some(entry) = self.entries.get(index) else {
+            return;
+        };
+        let before = entry.item.params.clone();
+        let history = self.history.entry(index).or_default();
+        if history.undo.last() == Some(&before) {
+            return;
+        }
+        history.undo.push(before);
+        if history.undo.len() > HISTORY_LIMIT {
+            history.undo.remove(0);
+        }
+        history.redo.clear();
+    }
+
     /// Stores new parameters for the current entry and refreshes its badge.
+    /// Rapid consecutive edits (slider drags) share a single undo step.
     pub fn apply_params(&mut self, params: EditParams) {
         if let Some(index) = self.current
-            && let Some(entry) = self.entries.get_mut(index)
+            && self.entries.get(index).is_some()
         {
+            let coalesce = matches!(self.last_edit,
+                Some((i, at)) if i == index && at.elapsed() < COALESCE_WINDOW);
+            if !coalesce {
+                self.record_history(index);
+            }
+            self.last_edit = Some((index, std::time::Instant::now()));
+            let entry = &mut self.entries[index];
             entry.item.status = edit_status(&params);
             entry.item.params = params;
         }
+    }
+
+    pub fn can_undo(&self) -> bool {
+        self.current
+            .and_then(|i| self.history.get(&i))
+            .is_some_and(|h| !h.undo.is_empty())
+    }
+
+    pub fn can_redo(&self) -> bool {
+        self.current
+            .and_then(|i| self.history.get(&i))
+            .is_some_and(|h| !h.redo.is_empty())
+    }
+
+    /// Reverts the current entry one step; returns the render request.
+    pub fn undo(&mut self) -> Option<(u64, EditParams)> {
+        self.step_history(true)
+    }
+
+    /// Re-applies the last undone step; returns the render request.
+    pub fn redo(&mut self) -> Option<(u64, EditParams)> {
+        self.step_history(false)
+    }
+
+    fn step_history(&mut self, undo: bool) -> Option<(u64, EditParams)> {
+        let index = self.current?;
+        let current = self.entries.get(index)?.item.params.clone();
+        let history = self.history.get_mut(&index)?;
+        let target = if undo {
+            let target = history.undo.pop()?;
+            history.redo.push(current);
+            target
+        } else {
+            let target = history.redo.pop()?;
+            history.undo.push(current);
+            target
+        };
+        self.last_edit = None;
+        let entry = &mut self.entries[index];
+        entry.item.status = edit_status(&target);
+        entry.item.params = target.clone();
+        Some((self.proxy_token, target))
     }
 
     pub fn set_all_selected(&mut self, selected: bool) {
@@ -597,6 +711,8 @@ impl AppState {
     /// Clears the whole library. The running export (if any) keeps its snapshot.
     pub fn clear_library(&mut self) {
         self.entries.clear();
+        self.history.clear();
+        self.last_edit = None;
         self.current = None;
         self.library_gen += 1;
         self.proxy_token += 1;
@@ -642,7 +758,7 @@ impl AppState {
         }
         let jobs = self.export_jobs();
         if jobs.is_empty() {
-            self.toast("Select at least one supported photo", ToastKind::Error);
+            self.toast(crate::i18n::tr("Select at least one supported photo"), ToastKind::Error);
             return;
         }
         self.export_token += 1;
@@ -980,6 +1096,27 @@ mod tests {
         assert_eq!(state.entries[0].item.status, EditStatus::Edited);
         state.apply_params(EditParams::default());
         assert_eq!(state.entries[0].item.status, EditStatus::Original);
+    }
+
+    #[test]
+    fn undo_redo_restores_params_and_coalesces_drags() {
+        let mut state = AppState::default();
+        state.add_paths([PathBuf::from("a.dng")]);
+        state.select_only(0);
+        let edit = |exposure: f32| EditParams {
+            exposure,
+            ..EditParams::default()
+        };
+        state.apply_params(edit(0.5));
+        state.apply_params(edit(0.7)); // same drag: coalesced
+        assert!(state.can_undo());
+        let (_, undone) = state.undo().unwrap();
+        assert!(undone.is_neutral());
+        assert!(!state.can_undo());
+        let (_, redone) = state.redo().unwrap();
+        assert_eq!(redone.exposure, 0.7);
+        assert!(state.reset_current().is_some());
+        assert_eq!(state.undo().unwrap().1.exposure, 0.7);
     }
 
     #[test]

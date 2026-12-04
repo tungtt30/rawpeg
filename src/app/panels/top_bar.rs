@@ -11,10 +11,10 @@ pub fn top_bar(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         ui.horizontal(|ui| {
             ui.label(RichText::new("rawpeg").strong().size(16.0).color(ACCENT));
             ui.separator();
-            if ui.button("Open Folder").clicked() {
+            if ui.button(crate::i18n::tr("Open Folder")).clicked() {
                 super::open_folder(state, worker);
             }
-            if ui.button("Add Files").clicked() {
+            if ui.button(crate::i18n::tr("Add Files")).clicked() {
                 super::add_files(state, worker);
             }
 
@@ -44,16 +44,16 @@ pub fn top_bar(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                     state.right_tab = RightTab::Export;
                 }
                 if count == 0 && !export_active {
-                    response.on_hover_text("Select at least one supported photo");
+                    response.on_hover_text(crate::i18n::tr("Select at least one supported photo"));
                 } else {
-                    response.on_hover_text("Open export settings");
+                    response.on_hover_text(crate::i18n::tr("Open export settings"));
                 }
                 ui.menu_button("▾", |ui| {
-                    if ui.button("Export settings…").clicked() {
+                    if ui.button(crate::i18n::tr("Export settings…")).clicked() {
                         state.right_tab = RightTab::Export;
                         ui.close();
                     }
-                    if ui.button("Quick export").clicked() {
+                    if ui.button(crate::i18n::tr("Quick export")).clicked() {
                         state.begin_export(worker);
                         ui.close();
                     }
@@ -66,9 +66,9 @@ pub fn top_bar(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                 let previous_mode = state.view_mode;
                 let mut mode = state.view_mode;
                 ui.add_enabled_ui(state.current.is_some(), |ui| {
-                    ui.selectable_value(&mut mode, ViewMode::Develop, "Develop");
+                    ui.selectable_value(&mut mode, ViewMode::Develop, crate::i18n::tr("Develop"));
                 });
-                ui.selectable_value(&mut mode, ViewMode::Library, "Library");
+                ui.selectable_value(&mut mode, ViewMode::Library, crate::i18n::tr("Library"));
                 if mode != previous_mode {
                     state.view_mode = mode;
                     state.right_tab = match mode {
@@ -77,8 +77,20 @@ pub fn top_bar(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                     };
                 }
 
-                if ui.button("?").on_hover_text("Keyboard shortcuts").clicked() {
+                if ui.button("?").on_hover_text(crate::i18n::tr("Keyboard shortcuts")).clicked() {
                     state.show_help = true;
+                }
+
+                let lang_label = match crate::i18n::lang() {
+                    crate::i18n::Lang::En => "EN",
+                    crate::i18n::Lang::Vi => "VI",
+                };
+                if ui
+                    .button(lang_label)
+                    .on_hover_text("Language / Ngôn ngữ")
+                    .clicked()
+                {
+                    crate::i18n::toggle_lang();
                 }
 
                 ui.add_space(6.0);

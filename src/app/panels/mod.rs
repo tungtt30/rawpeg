@@ -54,7 +54,7 @@ pub fn right_panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         .show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut state.right_tab, RightTab::Develop, "Develop");
+                ui.selectable_value(&mut state.right_tab, RightTab::Develop, crate::i18n::tr("Develop"));
                 ui.selectable_value(
                     &mut state.right_tab,
                     RightTab::Export,
@@ -206,14 +206,14 @@ pub fn drop_overlay(ctx: &egui::Context) {
             painter.text(
                 rect.center(),
                 Align2::CENTER_CENTER,
-                "Drop RAW files to add",
+                crate::i18n::tr("Drop RAW files to add"),
                 FontId::proportional(26.0),
                 Color32::WHITE,
             );
             painter.text(
                 rect.center() + Vec2::new(0.0, 34.0),
                 Align2::CENTER_CENTER,
-                "Folders are scanned for supported RAW files",
+                crate::i18n::tr("Folders are scanned for supported RAW files"),
                 FontId::proportional(14.0),
                 Color32::from_gray(200),
             );
@@ -251,10 +251,10 @@ pub fn help_modal(ctx: &egui::Context, state: &mut AppState) {
     let mut close = false;
     let response = egui::Modal::new(Id::unique("rawpeg_help")).show(ctx, |ui| {
         ui.set_width(560.0);
-        ui.heading("Keyboard shortcuts");
+        ui.heading(crate::i18n::tr("Keyboard shortcuts"));
         ui.label(
             RichText::new(
-                "Tips: click a tile to toggle export selection, double-click to develop.",
+                crate::i18n::tr("Tips: click a tile to toggle export selection, double-click to develop."),
             )
             .small()
             .color(MUTED),
@@ -268,22 +268,23 @@ pub fn help_modal(ctx: &egui::Context, state: &mut AppState) {
                 let rows = [
                     ("Cmd/Ctrl + O", "Open folder"),
                     ("Cmd/Ctrl + Shift + O", "Add files"),
-                    ("Cmd/Ctrl + E", "Open Export panel"),
-                    ("Cmd/Ctrl + Shift + E", "Quick export with current settings"),
-                    ("Cmd/Ctrl + A", "Select all"),
-                    ("Cmd/Ctrl + Shift + A", "Clear selection"),
-                    ("L", "Toggle Library / Develop"),
-                    ("Enter", "Open selected photo in Develop"),
+                    ("Cmd/Ctrl + E", crate::i18n::tr("Open Export panel")),
+                    ("Cmd/Ctrl + Shift + E", crate::i18n::tr("Quick export with current settings")),
+                    ("Cmd/Ctrl + A", crate::i18n::tr("Select all")),
+                    ("Cmd/Ctrl + Shift + A", crate::i18n::tr("Clear selection")),
+                    ("L", crate::i18n::tr("Toggle Library / Develop")),
+                    ("Enter", crate::i18n::tr("Open selected photo in Develop")),
                     (
                         "Space",
-                        "Toggle selection (Library) / hold Before (Develop)",
+                        crate::i18n::tr("Toggle selection (Library) / hold Before (Develop)"),
                     ),
-                    ("← / →", "Previous / next photo in Develop"),
-                    ("F / 1", "Fit / actual size"),
-                    ("B", "Toggle Before view"),
-                    ("Cmd/Ctrl + C / V", "Copy / paste edit settings"),
-                    ("?", "Show this help"),
-                    ("Esc", "Back to Library / close dialog"),
+                    ("← / →", crate::i18n::tr("Previous / next photo in Develop")),
+                    ("F / 1", crate::i18n::tr("Fit / actual size")),
+                    ("B", crate::i18n::tr("Toggle Before view")),
+                    ("Cmd/Ctrl + C / V", crate::i18n::tr("Copy / paste edit settings")),
+                    ("Cmd/Ctrl + Z / Shift + Z", crate::i18n::tr("Undo / redo")),
+                    ("?", crate::i18n::tr("Show this help")),
+                    ("Esc", crate::i18n::tr("Back to Library / close dialog")),
                 ];
                 for (keys, action) in rows {
                     ui.label(RichText::new(keys).monospace().color(ACCENT));
@@ -293,7 +294,7 @@ pub fn help_modal(ctx: &egui::Context, state: &mut AppState) {
             });
         ui.add_space(10.0);
         ui.horizontal(|ui| {
-            if ui.button("Close").clicked() {
+            if ui.button(crate::i18n::tr("Close")).clicked() {
                 close = true;
             }
         });
@@ -311,14 +312,14 @@ pub fn confirm_modal(ctx: &egui::Context, state: &mut AppState, worker: &Worker)
     let mut confirmed = false;
     let (title, message, confirm_label) = match action {
         ConfirmAction::ClearLibrary => (
-            "Clear library?",
+            crate::i18n::tr("Clear library?"),
             "Remove all photos from the library. Edits are kept only in memory and will be lost.",
-            "Clear library",
+            crate::i18n::tr("Clear library"),
         ),
         ConfirmAction::ResetSelected => (
-            "Reset selected photos?",
+            crate::i18n::tr("Reset selected photos?"),
             "Reset every selected photo to the original settings. This cannot be undone.",
-            "Reset selected",
+            crate::i18n::tr("Reset selected"),
         ),
     };
     let response = egui::Modal::new(Id::unique("rawpeg_confirm")).show(ctx, |ui| {
@@ -327,7 +328,7 @@ pub fn confirm_modal(ctx: &egui::Context, state: &mut AppState, worker: &Worker)
         ui.label(RichText::new(message).color(MUTED));
         ui.add_space(12.0);
         ui.horizontal(|ui| {
-            if ui.button("Cancel").clicked() {
+            if ui.button(crate::i18n::tr("Cancel")).clicked() {
                 close = true;
             }
             if danger_button(ui, confirm_label).clicked() {
@@ -340,7 +341,7 @@ pub fn confirm_modal(ctx: &egui::Context, state: &mut AppState, worker: &Worker)
         match action {
             ConfirmAction::ClearLibrary => {
                 state.clear_library();
-                state.toast("Library cleared", ToastKind::Info);
+                state.toast(crate::i18n::tr("Library cleared"), ToastKind::Info);
             }
             ConfirmAction::ResetSelected => {
                 let count = state.reset_selected();
