@@ -65,8 +65,10 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             ui.horizontal(|ui| {
                 let mut all = stats.all_selected();
                 let indeterminate = stats.selected > 0 && !all;
-                let response = ui
-                    .add(egui::Checkbox::new(&mut all, crate::i18n::tr("Select all")).indeterminate(indeterminate));
+                let response = ui.add(
+                    egui::Checkbox::new(&mut all, crate::i18n::tr("Select all"))
+                        .indeterminate(indeterminate),
+                );
                 if response.changed() {
                     state.set_all_selected(all);
                 }
@@ -80,7 +82,9 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             if visible.is_empty() {
                 ui.add_space(24.0);
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new(crate::i18n::tr("No photos match this filter.")).color(MUTED));
+                    ui.label(
+                        RichText::new(crate::i18n::tr("No photos match this filter.")).color(MUTED),
+                    );
                     if ui.button(crate::i18n::tr("Show all")).clicked() {
                         state.filter = LibraryFilter::All;
                     }
@@ -152,7 +156,11 @@ fn row_widget(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker, index: u
                     EditStatus::Original => badge(ui, "original", MUTED),
                 },
                 None => {
-                    ui.label(RichText::new(crate::i18n::tr("checking…")).small().color(MUTED));
+                    ui.label(
+                        RichText::new(crate::i18n::tr("checking…"))
+                            .small()
+                            .color(MUTED),
+                    );
                 }
             }
         });

@@ -758,7 +758,10 @@ impl AppState {
         }
         let jobs = self.export_jobs();
         if jobs.is_empty() {
-            self.toast(crate::i18n::tr("Select at least one supported photo"), ToastKind::Error);
+            self.toast(
+                crate::i18n::tr("Select at least one supported photo"),
+                ToastKind::Error,
+            );
             return;
         }
         self.export_token += 1;

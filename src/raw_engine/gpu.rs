@@ -262,9 +262,10 @@ impl GpuProcessor {
         let limits = self.device.limits();
         let groups = (pixels as u32).div_ceil(WORKGROUP);
         if pixels == 0
-            || bytes > limits.max_storage_buffer_binding_size as u64
+            || bytes > limits.max_storage_buffer_binding_size
             || bytes > limits.max_buffer_size
-            || groups as u64 > MAX_GROUPS_X as u64 * limits.max_compute_workgroups_per_dimension as u64
+            || groups as u64
+                > MAX_GROUPS_X as u64 * limits.max_compute_workgroups_per_dimension as u64
         {
             return false;
         }

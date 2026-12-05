@@ -28,10 +28,18 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
 
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        if ui.small_button("‹").on_hover_text(crate::i18n::tr("Previous (←)")).clicked() {
+        if ui
+            .small_button("‹")
+            .on_hover_text(crate::i18n::tr("Previous (←)"))
+            .clicked()
+        {
             step(state, worker, -1);
         }
-        if ui.small_button("›").on_hover_text(crate::i18n::tr("Next (→)")).clicked() {
+        if ui
+            .small_button("›")
+            .on_hover_text(crate::i18n::tr("Next (→)"))
+            .clicked()
+        {
             step(state, worker, 1);
         }
         ui.label(
@@ -60,7 +68,9 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             let show_before = state.show_before;
             if ui
                 .selectable_label(show_before, crate::i18n::tr("Before"))
-                .on_hover_text(crate::i18n::tr("Toggle Before view (B) — hold Space to peek"))
+                .on_hover_text(crate::i18n::tr(
+                    "Toggle Before view (B) — hold Space to peek",
+                ))
                 .clicked()
             {
                 state.show_before = !show_before;
@@ -68,10 +78,18 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                     state.split_view = false;
                 }
             }
-            if ui.button("100%").on_hover_text(crate::i18n::tr("Actual size (1)")).clicked() {
+            if ui
+                .button("100%")
+                .on_hover_text(crate::i18n::tr("Actual size (1)"))
+                .clicked()
+            {
                 state.viewport.request_actual = true;
             }
-            if ui.button(crate::i18n::tr("Fit")).on_hover_text(crate::i18n::tr("Fit to view (F)")).clicked() {
+            if ui
+                .button(crate::i18n::tr("Fit"))
+                .on_hover_text(crate::i18n::tr("Fit to view (F)"))
+                .clicked()
+            {
                 state.viewport.zoom = 1.0;
                 state.viewport.pan = Vec2::ZERO;
                 state.viewport.request_actual = false;
@@ -79,9 +97,17 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             if let Some(status) = &status
                 && status.is_unsupported()
             {
-                ui.label(RichText::new(crate::i18n::tr("UNSUPPORTED")).small().color(DANGER));
+                ui.label(
+                    RichText::new(crate::i18n::tr("UNSUPPORTED"))
+                        .small()
+                        .color(DANGER),
+                );
             } else if state.show_before {
-                ui.label(RichText::new(crate::i18n::tr("BEFORE")).small().color(ACCENT));
+                ui.label(
+                    RichText::new(crate::i18n::tr("BEFORE"))
+                        .small()
+                        .color(ACCENT),
+                );
             }
         });
     });
@@ -105,11 +131,20 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             .as_ref()
             .map(super::unsupported_reason)
             .unwrap_or_default();
-        centered_message(ui, rect, crate::i18n::tr("This RAW file cannot be decoded"), &reason, DANGER);
+        centered_message(
+            ui,
+            rect,
+            crate::i18n::tr("This RAW file cannot be decoded"),
+            &reason,
+            DANGER,
+        );
         let button_rect =
             Rect::from_center_size(rect.center() + Vec2::new(0.0, 78.0), Vec2::new(140.0, 28.0));
         if ui
-            .put(button_rect, egui::Button::new(super::widgets::reveal_label()))
+            .put(
+                button_rect,
+                egui::Button::new(super::widgets::reveal_label()),
+            )
             .clicked()
         {
             reveal_path(&path);
@@ -119,7 +154,8 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
 
     let space_down = ui.input(|input| input.key_down(Key::Space));
     let show_before = state.show_before || space_down;
-    let split_active = state.split_view && !show_before && state.before.is_some() && state.after.is_some();
+    let split_active =
+        state.split_view && !show_before && state.before.is_some() && state.after.is_some();
     if state.split_pos <= 0.01 {
         state.split_pos = 0.5;
     }
@@ -178,15 +214,16 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         let uv = Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
         painter.image(texture.id(), destination, uv, Color32::WHITE);
 
-        if split_active
-            && let Some(before_tex) = &state.before
-        {
+        if split_active && let Some(before_tex) = &state.before {
             let div_x = rect.left() + rect.width() * state.split_pos.clamp(0.05, 0.95);
             let left_clip = Rect::from_min_max(rect.min, egui::pos2(div_x, rect.max.y));
             ui.painter_at(left_clip)
                 .image(before_tex.id(), destination, uv, Color32::WHITE);
             painter.line_segment(
-                [egui::pos2(div_x, rect.top()), egui::pos2(div_x, rect.bottom())],
+                [
+                    egui::pos2(div_x, rect.top()),
+                    egui::pos2(div_x, rect.bottom()),
+                ],
                 egui::Stroke::new(1.5, Color32::from_white_alpha(220)),
             );
             painter.circle_filled(
@@ -327,9 +364,15 @@ fn filmstrip(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker, current: 
 fn empty_develop(ui: &mut egui::Ui, state: &mut AppState) {
     ui.vertical_centered(|ui| {
         ui.add_space(140.0);
-        ui.label(RichText::new(crate::i18n::tr("No photo selected")).size(20.0).strong());
+        ui.label(
+            RichText::new(crate::i18n::tr("No photo selected"))
+                .size(20.0)
+                .strong(),
+        );
         ui.add_space(8.0);
-        ui.label(RichText::new(crate::i18n::tr("Pick a photo in Library to develop it.")).color(MUTED));
+        ui.label(
+            RichText::new(crate::i18n::tr("Pick a photo in Library to develop it.")).color(MUTED),
+        );
         ui.add_space(20.0);
         if ui.button(crate::i18n::tr("Open Library")).clicked() {
             state.view_mode = ViewMode::Library;
@@ -421,7 +464,11 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
     ui.label(RichText::new(&name).strong());
     ui.label(RichText::new(format_exif(&exif)).small().color(MUTED));
     if auto_applied {
-        ui.label(RichText::new(crate::i18n::tr("Auto balance applied")).small().color(ACCENT));
+        ui.label(
+            RichText::new(crate::i18n::tr("Auto balance applied"))
+                .small()
+                .color(ACCENT),
+        );
     }
     if let Some(status) = &status
         && status.is_unsupported()
@@ -444,7 +491,9 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
     ui.horizontal_wrapped(|ui| {
         if ui
             .add_enabled(loaded, egui::Button::new(crate::i18n::tr("Auto Balance")))
-            .on_hover_text(crate::i18n::tr("Analyse the histogram and balance this photo"))
+            .on_hover_text(crate::i18n::tr(
+                "Analyse the histogram and balance this photo",
+            ))
             .clicked()
         {
             worker.send(Job::AutoTone { token });
@@ -548,7 +597,11 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             );
             ui.label(RichText::new(&state.status).small().color(MUTED));
         } else {
-            ui.label(RichText::new(crate::i18n::tr("Loading full preview…")).small().color(MUTED));
+            ui.label(
+                RichText::new(crate::i18n::tr("Loading full preview…"))
+                    .small()
+                    .color(MUTED),
+            );
         }
     }
     ui.add_space(8.0);
@@ -650,11 +703,41 @@ fn sliders(ui: &mut egui::Ui, params: &mut EditParams, as_shot: Option<f32>) -> 
             0.0,
             " EV",
         );
-        changed |= slider_i32(ui, crate::i18n::tr("Contrast"), &mut params.contrast, -50..=50, 0);
-        changed |= slider_i32(ui, crate::i18n::tr("Highlights"), &mut params.highlights, -100..=100, 0);
-        changed |= slider_i32(ui, crate::i18n::tr("Shadows"), &mut params.shadows, -100..=100, 0);
-        changed |= slider_i32(ui, crate::i18n::tr("Whites"), &mut params.whites, -100..=100, 0);
-        changed |= slider_i32(ui, crate::i18n::tr("Blacks"), &mut params.blacks, -100..=100, 0);
+        changed |= slider_i32(
+            ui,
+            crate::i18n::tr("Contrast"),
+            &mut params.contrast,
+            -50..=50,
+            0,
+        );
+        changed |= slider_i32(
+            ui,
+            crate::i18n::tr("Highlights"),
+            &mut params.highlights,
+            -100..=100,
+            0,
+        );
+        changed |= slider_i32(
+            ui,
+            crate::i18n::tr("Shadows"),
+            &mut params.shadows,
+            -100..=100,
+            0,
+        );
+        changed |= slider_i32(
+            ui,
+            crate::i18n::tr("Whites"),
+            &mut params.whites,
+            -100..=100,
+            0,
+        );
+        changed |= slider_i32(
+            ui,
+            crate::i18n::tr("Blacks"),
+            &mut params.blacks,
+            -100..=100,
+            0,
+        );
     });
 
     ui.add_space(4.0);
@@ -665,8 +748,20 @@ fn sliders(ui: &mut egui::Ui, params: &mut EditParams, as_shot: Option<f32>) -> 
     )
     .default_open(true)
     .show(ui, |ui| {
-        changed |= slider_i32(ui, crate::i18n::tr("Vibrance"), &mut params.vibrance, -100..=100, 0);
-        changed |= slider_i32(ui, crate::i18n::tr("Saturation"), &mut params.saturation, -100..=100, 0);
+        changed |= slider_i32(
+            ui,
+            crate::i18n::tr("Vibrance"),
+            &mut params.vibrance,
+            -100..=100,
+            0,
+        );
+        changed |= slider_i32(
+            ui,
+            crate::i18n::tr("Saturation"),
+            &mut params.saturation,
+            -100..=100,
+            0,
+        );
     });
 
     ui.add_space(4.0);
@@ -810,9 +905,7 @@ fn temp_slider(ui: &mut egui::Ui, value: &mut u16, as_shot: f32) -> bool {
         let response = ui.add(
             egui::Slider::new(value, 2000..=10000)
                 .text(crate::i18n::tr("Temp"))
-                .custom_formatter(move |v, _| {
-                    format!("{:.0} K", display_kelvin(v as f32, as_shot))
-                })
+                .custom_formatter(move |v, _| format!("{:.0} K", display_kelvin(v as f32, as_shot)))
                 .custom_parser(move |s| {
                     s.trim()
                         .trim_end_matches(['K', 'k'])

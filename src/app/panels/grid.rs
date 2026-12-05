@@ -18,9 +18,11 @@ pub fn empty(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         );
         ui.add_space(10.0);
         ui.label(
-            RichText::new(crate::i18n::tr("Open a folder of RAW files and export the whole batch in a few clicks."))
-                .size(15.0)
-                .color(MUTED),
+            RichText::new(crate::i18n::tr(
+                "Open a folder of RAW files and export the whole batch in a few clicks.",
+            ))
+            .size(15.0)
+            .color(MUTED),
         );
         ui.add_space(26.0);
         ui.horizontal(|ui| {
@@ -40,9 +42,11 @@ pub fn empty(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             .color(MUTED),
         );
         ui.label(
-            RichText::new(crate::i18n::tr("Tip: drag a folder or RAW files anywhere in this window."))
-                .small()
-                .color(MUTED),
+            RichText::new(crate::i18n::tr(
+                "Tip: drag a folder or RAW files anywhere in this window.",
+            ))
+            .small()
+            .color(MUTED),
         );
     });
 }
@@ -91,7 +95,9 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             if stats.selected > 0
                 && ui
                     .button(format!("Sync current to {}", stats.selected))
-                    .on_hover_text(crate::i18n::tr("Apply the current photo's settings to all selected photos"))
+                    .on_hover_text(crate::i18n::tr(
+                        "Apply the current photo's settings to all selected photos",
+                    ))
                     .clicked()
             {
                 let changed = state.sync_to_selected();
@@ -103,7 +109,11 @@ pub fn central(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                 }
             }
             if stats.selected == 0 {
-                ui.label(RichText::new(crate::i18n::tr("Tick photos to export")).small().color(MUTED));
+                ui.label(
+                    RichText::new(crate::i18n::tr("Tick photos to export"))
+                        .small()
+                        .color(MUTED),
+                );
             }
         });
     });
@@ -334,7 +344,11 @@ fn tile(
                         EditStatus::Original => badge(ui, "original", MUTED),
                     },
                     None => {
-                        ui.label(RichText::new(crate::i18n::tr("checking…")).small().color(MUTED));
+                        ui.label(
+                            RichText::new(crate::i18n::tr("checking…"))
+                                .small()
+                                .color(MUTED),
+                        );
                     }
                 }
             });

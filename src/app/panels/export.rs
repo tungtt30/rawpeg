@@ -77,7 +77,10 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         ui.label(RichText::new(crate::i18n::tr("Destination")).strong());
         let mut same = state.export_settings.output_dir.is_none();
         if ui
-            .checkbox(&mut same, crate::i18n::tr("Same folder as each source file"))
+            .checkbox(
+                &mut same,
+                crate::i18n::tr("Same folder as each source file"),
+            )
             .changed()
             && same
         {
@@ -128,7 +131,9 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                 state.export_settings.jpeg_quality = quality;
             }
             ui.checkbox(&mut state.export_settings.chroma_444, "4:4:4 chroma")
-                .on_hover_text(crate::i18n::tr("Keep full chroma resolution. Larger files, best colour detail."));
+                .on_hover_text(crate::i18n::tr(
+                    "Keep full chroma resolution. Larger files, best colour detail.",
+                ));
         }
 
         ui.add_space(10.0);
@@ -136,10 +141,16 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         let mut limit = state.export_settings.max_dim.is_some();
         let mut max_dim = state.export_settings.max_dim.unwrap_or(4000);
         ui.horizontal(|ui| {
-            if ui.selectable_label(!limit, crate::i18n::tr("Original")).clicked() {
+            if ui
+                .selectable_label(!limit, crate::i18n::tr("Original"))
+                .clicked()
+            {
                 limit = false;
             }
-            if ui.selectable_label(limit, crate::i18n::tr("Long edge")).clicked() {
+            if ui
+                .selectable_label(limit, crate::i18n::tr("Long edge"))
+                .clicked()
+            {
                 limit = true;
             }
             if limit {
@@ -162,7 +173,10 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         ui.label(RichText::new(crate::i18n::tr("Metadata")).strong());
         let exif_available = state.export_settings.format.supports_exif();
         ui.add_enabled_ui(exif_available, |ui| {
-            ui.checkbox(&mut state.export_settings.keep_exif, crate::i18n::tr("Preserve EXIF"));
+            ui.checkbox(
+                &mut state.export_settings.keep_exif,
+                crate::i18n::tr("Preserve EXIF"),
+            );
         });
         if !exif_available {
             ui.label(
@@ -175,8 +189,16 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         ui.add_space(10.0);
         ui.label(RichText::new(crate::i18n::tr("Existing files")).strong());
         ui.horizontal(|ui| {
-            ui.radio_value(&mut state.export_settings.overwrite, true, crate::i18n::tr("Overwrite"));
-            ui.radio_value(&mut state.export_settings.overwrite, false, crate::i18n::tr("Skip"));
+            ui.radio_value(
+                &mut state.export_settings.overwrite,
+                true,
+                crate::i18n::tr("Overwrite"),
+            );
+            ui.radio_value(
+                &mut state.export_settings.overwrite,
+                false,
+                crate::i18n::tr("Skip"),
+            );
         });
 
         ui.add_space(10.0);
@@ -184,12 +206,20 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         let full_resolution = state.export_settings.max_dim.is_none();
         let max_threads = PerformanceSettings::max_threads();
         let perf = &mut state.export_settings.performance;
-        ui.checkbox(&mut perf.multithreaded, crate::i18n::tr("Use multiple CPU cores"))
-            .on_hover_text(crate::i18n::tr("Off exports one photo at a time on a single CPU thread."));
+        ui.checkbox(
+            &mut perf.multithreaded,
+            crate::i18n::tr("Use multiple CPU cores"),
+        )
+        .on_hover_text(crate::i18n::tr(
+            "Off exports one photo at a time on a single CPU thread.",
+        ));
         ui.add_enabled_ui(perf.multithreaded, |ui| {
             let mut auto_threads = perf.threads == 0;
             ui.horizontal(|ui| {
-                if ui.checkbox(&mut auto_threads, crate::i18n::tr("Auto threads")).changed() {
+                if ui
+                    .checkbox(&mut auto_threads, crate::i18n::tr("Auto threads"))
+                    .changed()
+                {
                     perf.threads = if auto_threads { 0 } else { max_threads };
                 }
                 if auto_threads {
@@ -252,9 +282,11 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                 }
             });
             ui.label(
-                RichText::new(crate::i18n::tr("More parallel photos use more RAM. Full-size exports default to 2."))
-                    .small()
-                    .color(MUTED),
+                RichText::new(crate::i18n::tr(
+                    "More parallel photos use more RAM. Full-size exports default to 2.",
+                ))
+                .small()
+                .color(MUTED),
             );
             ui.label(
                 RichText::new(format!(
@@ -288,7 +320,9 @@ pub fn panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
             .min_size(Vec2::new(0.0, 32.0));
         if ui
             .add_enabled(count > 0, button)
-            .on_hover_text(crate::i18n::tr("Start the batch export with these settings"))
+            .on_hover_text(crate::i18n::tr(
+                "Start the batch export with these settings",
+            ))
             .clicked()
         {
             state.begin_export(worker);
@@ -416,7 +450,11 @@ fn export_progress(
     ui.label(RichText::new(current).small().color(MUTED));
     ui.horizontal(|ui| {
         if session.cancelling {
-            ui.label(RichText::new(crate::i18n::tr("Cancelling…")).small().color(MUTED));
+            ui.label(
+                RichText::new(crate::i18n::tr("Cancelling…"))
+                    .small()
+                    .color(MUTED),
+            );
         } else if ui.button(crate::i18n::tr("Cancel")).clicked() {
             *cancel_export = true;
         }

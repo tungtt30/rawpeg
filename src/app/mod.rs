@@ -190,7 +190,8 @@ impl RawpegApp {
         }
         if copy_settings {
             self.state.copy_current();
-            self.state.toast(crate::i18n::tr("Copied settings"), ToastKind::Info);
+            self.state
+                .toast(crate::i18n::tr("Copied settings"), ToastKind::Info);
         }
         if paste_settings && let Some(params) = self.state.clipboard.clone() {
             let count = self.state.paste_to_selected(&params);

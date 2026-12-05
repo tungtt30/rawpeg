@@ -15,6 +15,19 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
   preflight:
     name: release preflight
     if: startsWith(github.ref, 'refs/tags/v')
@@ -38,6 +51,7 @@ jobs:
   build:
     name: build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -60,6 +74,9 @@ jobs:
 
       - name: Test (debug)
         run: cargo test --locked
+
+      - name: Clippy (0 warnings)
+        run: cargo clippy --all-targets --locked -- -D warnings
 
       - name: Build release (Windows)
         if: runner.os == 'Windows'
@@ -94,7 +111,7 @@ jobs:
   release:
     name: release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [preflight, build]
+    needs: [lint, preflight, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -105,10 +122,19 @@ jobs:
           merge-multiple: true
           path: dist
 
+      - name: Rename artifacts with version
+        shell: bash
+        run: |
+          version="${{ needs.preflight.outputs.version }}"
+          cd dist
+          mv rawpeg-windows-x64.zip "rawpeg-${version}-windows-x64.zip"
+          mv rawpeg-macos-universal.zip "rawpeg-${version}-macos-universal.zip"
+
       - name: Write checksums
         run: |
+          version="${{ needs.preflight.outputs.version }}"
           cd dist
-          sha256sum rawpeg-windows-x64.zip rawpeg-macos-universal.zip > SHA256SUMS.txt
+          sha256sum "rawpeg-${version}-windows-x64.zip" "rawpeg-${version}-macos-universal.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - uses: softprops/action-gh-release@v2
@@ -118,6 +144,6 @@ jobs:
           fail_on_unmatched_files: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
-            dist/rawpeg-windows-x64.zip
-            dist/rawpeg-macos-universal.zip
+            dist/rawpeg-${{ needs.preflight.outputs.version }}-windows-x64.zip
+            dist/rawpeg-${{ needs.preflight.outputs.version }}-macos-universal.zip
             dist/SHA256SUMS.txt

@@ -77,7 +77,11 @@ pub fn top_bar(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
                     };
                 }
 
-                if ui.button("?").on_hover_text(crate::i18n::tr("Keyboard shortcuts")).clicked() {
+                if ui
+                    .button("?")
+                    .on_hover_text(crate::i18n::tr("Keyboard shortcuts"))
+                    .clicked()
+                {
                     state.show_help = true;
                 }
 

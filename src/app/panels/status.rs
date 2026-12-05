@@ -90,7 +90,11 @@ pub fn bar(ui: &mut egui::Ui, state: &mut AppState) {
                     }
                 } else {
                     if session.cancelling {
-                        ui.label(RichText::new(crate::i18n::tr("Cancelling…")).small().color(MUTED));
+                        ui.label(
+                            RichText::new(crate::i18n::tr("Cancelling…"))
+                                .small()
+                                .color(MUTED),
+                        );
                     } else if ui.small_button(crate::i18n::tr("Cancel")).clicked() {
                         cancel_export = true;
                     }

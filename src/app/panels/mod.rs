@@ -54,7 +54,11 @@ pub fn right_panel(ui: &mut egui::Ui, state: &mut AppState, worker: &Worker) {
         .show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut state.right_tab, RightTab::Develop, crate::i18n::tr("Develop"));
+                ui.selectable_value(
+                    &mut state.right_tab,
+                    RightTab::Develop,
+                    crate::i18n::tr("Develop"),
+                );
                 ui.selectable_value(
                     &mut state.right_tab,
                     RightTab::Export,
@@ -253,9 +257,9 @@ pub fn help_modal(ctx: &egui::Context, state: &mut AppState) {
         ui.set_width(560.0);
         ui.heading(crate::i18n::tr("Keyboard shortcuts"));
         ui.label(
-            RichText::new(
-                crate::i18n::tr("Tips: click a tile to toggle export selection, double-click to develop."),
-            )
+            RichText::new(crate::i18n::tr(
+                "Tips: click a tile to toggle export selection, double-click to develop.",
+            ))
             .small()
             .color(MUTED),
         );
@@ -269,7 +273,10 @@ pub fn help_modal(ctx: &egui::Context, state: &mut AppState) {
                     ("Cmd/Ctrl + O", "Open folder"),
                     ("Cmd/Ctrl + Shift + O", "Add files"),
                     ("Cmd/Ctrl + E", crate::i18n::tr("Open Export panel")),
-                    ("Cmd/Ctrl + Shift + E", crate::i18n::tr("Quick export with current settings")),
+                    (
+                        "Cmd/Ctrl + Shift + E",
+                        crate::i18n::tr("Quick export with current settings"),
+                    ),
                     ("Cmd/Ctrl + A", crate::i18n::tr("Select all")),
                     ("Cmd/Ctrl + Shift + A", crate::i18n::tr("Clear selection")),
                     ("L", crate::i18n::tr("Toggle Library / Develop")),
@@ -281,7 +288,10 @@ pub fn help_modal(ctx: &egui::Context, state: &mut AppState) {
                     ("← / →", crate::i18n::tr("Previous / next photo in Develop")),
                     ("F / 1", crate::i18n::tr("Fit / actual size")),
                     ("B", crate::i18n::tr("Toggle Before view")),
-                    ("Cmd/Ctrl + C / V", crate::i18n::tr("Copy / paste edit settings")),
+                    (
+                        "Cmd/Ctrl + C / V",
+                        crate::i18n::tr("Copy / paste edit settings"),
+                    ),
                     ("Cmd/Ctrl + Z / Shift + Z", crate::i18n::tr("Undo / redo")),
                     ("?", crate::i18n::tr("Show this help")),
                     ("Esc", crate::i18n::tr("Back to Library / close dialog")),
