@@ -112,7 +112,7 @@ pub fn apply_srgb_into(image: &DecodedImage, params: &EditParams, out: &mut [u8]
 
 fn edit_and_encode_chunk(out: &mut [u8], src: &[[f32; 3]], compiled: &CompiledParams) {
     debug_assert_eq!(out.len(), src.len() * 3);
-    for (dst, pixel) in out.chunks_exact_mut(3).zip(src) {
+    for (dst, pixel) in out.as_chunks_mut::<3>().0.iter_mut().zip(src) {
         let edited = edit_pixel(*pixel, compiled);
         dst[0] = encode_channel(edited[0]);
         dst[1] = encode_channel(edited[1]);
@@ -131,14 +131,14 @@ pub fn encode_srgb(data: &[[f32; 3]]) -> Vec<u8> {
         out.par_chunks_mut(PARALLEL_CHUNK_PIXELS * 3)
             .zip(data.par_chunks(PARALLEL_CHUNK_PIXELS))
             .for_each(|(dst, src)| {
-                for (dst, pixel) in dst.chunks_exact_mut(3).zip(src) {
+                for (dst, pixel) in dst.as_chunks_mut::<3>().0.iter_mut().zip(src) {
                     dst[0] = encode_channel(pixel[0]);
                     dst[1] = encode_channel(pixel[1]);
                     dst[2] = encode_channel(pixel[2]);
                 }
             });
     } else {
-        for (dst, pixel) in out.chunks_exact_mut(3).zip(data) {
+        for (dst, pixel) in out.as_chunks_mut::<3>().0.iter_mut().zip(data) {
             dst[0] = encode_channel(pixel[0]);
             dst[1] = encode_channel(pixel[1]);
             dst[2] = encode_channel(pixel[2]);

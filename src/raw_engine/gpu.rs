@@ -390,7 +390,12 @@ impl GpuProcessor {
             let Ok(data) = slice.get_mapped_range() else {
                 return false;
             };
-            for (dst, word) in out.chunks_exact_mut(3).zip(data.chunks_exact(4)) {
+            for (dst, word) in out
+                .as_chunks_mut::<3>()
+                .0
+                .iter_mut()
+                .zip(data.as_chunks::<4>().0)
+            {
                 dst[0] = word[0];
                 dst[1] = word[1];
                 dst[2] = word[2];

@@ -50,7 +50,7 @@ impl RgbHistogram {
     /// Builds a histogram from interleaved sRGB RGB8 bytes (the displayed image).
     pub fn from_srgb8(rgb: &[u8]) -> Self {
         let mut hist = Self::default();
-        for px in rgb.chunks_exact(3) {
+        for px in rgb.as_chunks::<3>().0 {
             hist.r[px[0] as usize] += 1;
             hist.g[px[1] as usize] += 1;
             hist.b[px[2] as usize] += 1;
